@@ -437,7 +437,92 @@
             }
 
         }
+.horizon-lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 20px;
+    border: none;
+    box-sizing: border-box;
+    background: rgba(12, 24, 38, 0.97);
+    color: #ffffff;
+}
 
+.horizon-lightbox[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.horizon-lightbox::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.horizon-lightbox img {
+    display: block;
+    max-width: 90vw;
+    max-height: 72dvh;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.horizon-lightbox button {
+    background: transparent;
+    color: #ffffff;
+    border: 1px solid #b99a56;
+    border-radius: 8px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.horizon-lightbox button:hover {
+    background: rgba(185, 154, 86, 0.2);
+}
+
+.horizon-lightbox button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+
+.horizon-lightbox-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+}
+
+.horizon-lightbox-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.horizon-lightbox-caption {
+    color: #e5d3a0;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+    .horizon-lightbox img {
+        max-height: 65dvh;
+    }
+
+    .horizon-lightbox-controls {
+        gap: 8px;
+    }
+
+    .horizon-lightbox button {
+        padding: 8px 12px;
+    }
+}
     </style>
 
 </head>
@@ -718,6 +803,151 @@
         <p>© 2026 Bibhu Acharya. All rights reserved.</p>
 
     </footer>
+
+<!-- Horizon Cover Lightbox -->
+
+<dialog id="horizonLightbox"
+        class="horizon-lightbox"
+        aria-label="Enlarged book cover viewer">
+
+    <button type="button"
+            class="horizon-lightbox-close"
+            id="horizonClose"
+            aria-label="Close cover viewer">
+        ✕ Close
+    </button>
+
+    <img id="horizonLightboxImage"
+         alt="Enlarged book cover concept">
+
+    <div id="horizonLightboxCaption"
+         class="horizon-lightbox-caption"
+         aria-live="polite">
+    </div>
+
+    <div class="horizon-lightbox-controls">
+
+        <button type="button" id="horizonPrevious">
+            ← Previous
+        </button>
+
+        <button type="button" id="horizonNext">
+            Next →
+        </button>
+
+    </div>
+
+    <button type="button" id="horizonReturn">
+        Return to book page
+    </button>
+
+</dialog>
+
+<script>
+(() => {
+
+    const covers = Array.from(
+        document.querySelectorAll('.horizon-covers a')
+    );
+
+    const viewer = document.getElementById('horizonLightbox');
+    const image = document.getElementById('horizonLightboxImage');
+    const caption = document.getElementById('horizonLightboxCaption');
+
+    let current = 0;
+    let lastFocused = null;
+    let previousOverflow = '';
+
+    function showCover(index) {
+
+        current = (index + covers.length) % covers.length;
+
+        image.src = covers[current].href;
+
+        image.alt = covers[current]
+            .querySelector('img').alt;
+
+        caption.textContent =
+            'Cover concept ' + (current + 1) +
+            ' of ' + covers.length +
+            ' — Preliminary artwork';
+
+    }
+
+    covers.forEach((cover, index) => {
+
+        cover.setAttribute('aria-haspopup', 'dialog');
+
+        cover.style.cursor = 'zoom-in';
+
+        cover.addEventListener('click', event => {
+
+            event.preventDefault();
+
+            lastFocused = cover;
+
+            showCover(index);
+
+            previousOverflow = document.body.style.overflow;
+
+            viewer.showModal();
+
+            document.body.style.overflow = 'hidden';
+
+        });
+
+    });
+
+    document.getElementById('horizonClose')
+        .addEventListener('click', () => viewer.close());
+
+    document.getElementById('horizonReturn')
+        .addEventListener('click', () => viewer.close());
+
+    document.getElementById('horizonPrevious')
+        .addEventListener('click', () => showCover(current - 1));
+
+    document.getElementById('horizonNext')
+        .addEventListener('click', () => showCover(current + 1));
+
+    viewer.addEventListener('click', event => {
+
+        if (event.target === viewer) {
+            viewer.close();
+        }
+
+    });
+
+    viewer.addEventListener('keydown', event => {
+
+        if (event.key === 'ArrowLeft') {
+
+            event.preventDefault();
+            showCover(current - 1);
+
+        }
+
+        if (event.key === 'ArrowRight') {
+
+            event.preventDefault();
+            showCover(current + 1);
+
+        }
+
+    });
+
+    viewer.addEventListener('close', () => {
+
+        document.body.style.overflow = previousOverflow;
+
+        if (lastFocused) {
+            lastFocused.focus({ preventScroll: true });
+        }
+
+    });
+
+})();
+</script>
 
 </body>
 </html>
